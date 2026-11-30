@@ -7,7 +7,7 @@ NFTs and manage their DNS, from an AI agent or the command line.
 
 | Skill | What it's for |
 |-------|---------------|
-| [`skills/namefi-domain-api`](skills/namefi-domain-api/SKILL.md) | Drive the Namefi REST API directly with small `curl` helper scripts — register a domain, poll order status, and CRUD DNS records with an API key. |
+| [`skills/namefi-domain-api`](skills/namefi-domain-api/SKILL.md) | Drive the Namefi REST API directly with small `curl` helper scripts — check availability and price, register a domain, poll order status, and CRUD DNS records. Everything except the availability check needs an API key. |
 | [`skills/namefi-mcp`](skills/namefi-mcp/SKILL.md) | Connect to the Namefi **MCP server** (`/mcp`, Streamable HTTP) so an MCP-capable client gets every `/v-next` operation as a tool. |
 
 Both cover the same operations; pick REST/curl (`namefi-domain-api`) or MCP
@@ -58,12 +58,14 @@ data, so the same prompt can show other results later.
   `https://api.namefi.io/v-next`. The URL is fixed in each script.
 - The scripts read `NAMEFI_API_KEY` from your environment and read no files. They
   send the key only in the `x-api-key` header to the Namefi API.
+  `check-availability.sh` reads no key and sends none.
 - The plugin has no hooks and runs nothing in the background.
 
 ## Prerequisites
 
 - A Namefi API key — generate one at https://namefi.io/api-key (must belong to
-  the wallet that owns the domain). Export it as `NAMEFI_API_KEY`.
+  the wallet that owns the domain). Export it as `NAMEFI_API_KEY`. The
+  availability check (`check-availability.sh`) works without one.
 - The REST scripts need `curl` and `jq`.
 
 ```bash
