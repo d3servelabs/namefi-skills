@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Usage: check-availability.sh <domain> [domain...]
-# Says whether each domain is available and, if it is, what it costs per year.
-# Run it before register-domain.sh. Needs no API key: the search endpoints are
-# open, and this script sends none.
+# Says whether each domain is available and, if it is, what it costs per year;
+# "taken" if someone holds it; "unsupported" if Namefi does not sell that TLD.
+# Run it before register-domain.sh. Needs no API key: the search endpoints
+# answer without one, and this script sends none.
 
 set -euo pipefail
 
@@ -13,11 +14,13 @@ fi
 
 BASE_URL="https://api.namefi.io/v-next"
 
-# One line per domain: name, then "taken", or "available" with the yearly price.
+# One line per domain: name, then "unsupported", "taken", or "available" with
+# the yearly price. An unsupported TLD comes back with no pricingDetails.
 ROW='[.domain,
-      (if .availability
+      (if .supported == false then "unsupported"
+       elif .availability
        then "available",
-            "\(.pricingDetails.registrationPrice.price.amount) \(.pricingDetails.registrationPrice.price.currency)/year",
+            "\(.pricingDetails.registrationPrice.price.amount // "?") \(.pricingDetails.registrationPrice.price.currency // "")/year",
             (if .isPremium then "premium" else empty end)
        else "taken"
        end)] | @tsv'

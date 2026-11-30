@@ -24,7 +24,8 @@ The availability check in step 1 needs no API key and no balance.
 
 ```bash
 bash scripts/check-availability.sh example.com
-# Prints one line: the name, then "taken", or "available" and the yearly price
+# Prints one line: the name, then "taken", "unsupported" (a TLD Namefi does
+# not sell), or "available" and the yearly price
 ```
 
 Registration spends real balance and is not reversible. Never register a name
@@ -94,6 +95,7 @@ bash scripts/dns-delete.sh example.com <recordId1> <recordId2>
 ## Notes
 
 - Check availability before registering: `check-availability.sh` with one name calls `/search/availability`; with several it calls `/search/bulk-availability` once.
+- A TLD Namefi does not sell comes back with `supported: false` and no price; the script prints `unsupported` for it, not `taken`.
 - A taken name's answer still carries a price. It is the standard registration price, not what the name would cost from its holder, so the script prints a price only for available names.
 - Orders are **asynchronous** — always poll `check-order.sh` after registering.
 - `durationInYears` defaults to `1` (max 10).
