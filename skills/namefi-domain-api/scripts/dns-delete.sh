@@ -5,30 +5,23 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib.sh
+source "${SCRIPT_DIR}/lib.sh"
+
 ZONE="${1:?Usage: $0 <zoneName> <recordId> [recordId...]}"
 shift
-RECORD_IDS=("$@")
 
-if [[ ${#RECORD_IDS[@]} -eq 0 ]]; then
-  echo "Error: at least one recordId is required" >&2
-  exit 1
+if [[ $# -eq 0 ]]; then
+  namefi_die "at least one recordId is required"
 fi
 
-BASE_URL="https://api.namefi.io/v-next"
+namefi_require_key
 
-: "${NAMEFI_API_KEY:?NAMEFI_API_KEY must be set}"
+# jq turns the id list into a JSON array, so an id with a quote in it cannot
+# break the document or append a record nobody asked to delete.
+BODY=$(jq -n --arg zone "$ZONE" --args '
+  {zoneName: $zone, recordsIds: $ARGS.positional}' -- "$@")
 
-# Build JSON array of record IDs
-IDS_JSON=$(printf '"%s",' "${RECORD_IDS[@]}")
-IDS_JSON="[${IDS_JSON%,}]"
-
-curl --fail --silent --show-error \
-  --request DELETE \
-  --url "${BASE_URL}/dns/records/batch" \
-  --header "Content-Type: application/json" \
-  --header "Accept: application/json" \
-  --header "x-api-key: ${NAMEFI_API_KEY}" \
-  --data "{
-    \"zoneName\": \"${ZONE}\",
-    \"recordsIds\": ${IDS_JSON}
-  }" | jq .
+namefi_request DELETE "/dns/records/batch" "$BODY"
+namefi_print_body

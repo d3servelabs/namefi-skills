@@ -57,7 +57,8 @@ data, so the same prompt can show other results later.
 - The `namefi-domain-api` scripts send requests only to
   `https://api.namefi.io/v-next`. The URL is fixed in each script.
 - The scripts read `NAMEFI_API_KEY` from your environment and read no files. They
-  send the key only in the `x-api-key` header to the Namefi API.
+  send the key only in the `x-api-key` header to the Namefi API, and pass it to
+  `curl` through a config on stdin so it never appears in the process list.
 - The plugin has no hooks and runs nothing in the background.
 
 ## Prerequisites
@@ -71,6 +72,13 @@ export NAMEFI_API_KEY=nfk_your_key
 ```
 
 All endpoints use production (`https://api.namefi.io/v-next`).
+
+The helper scripts are tested against a local mock of the API, with no key and
+no network:
+
+```bash
+bash tests/run.sh
+```
 
 ## Reference
 

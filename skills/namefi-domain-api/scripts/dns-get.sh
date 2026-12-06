@@ -4,12 +4,15 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib.sh
+source "${SCRIPT_DIR}/lib.sh"
+
 ZONE="${1:?Usage: $0 <zoneName>}"
-BASE_URL="https://api.namefi.io/v-next"
 
-: "${NAMEFI_API_KEY:?NAMEFI_API_KEY must be set}"
+namefi_require_key
 
-curl --fail --silent --show-error \
-  --url "${BASE_URL}/dns/records?zoneName=${ZONE}" \
-  --header "Accept: application/json" \
-  --header "x-api-key: ${NAMEFI_API_KEY}" | jq .
+NAMEFI_QUERY=$(jq -rn --arg zone "$ZONE" '$zone | @uri')
+
+namefi_request GET "/dns/records?zoneName=${NAMEFI_QUERY}"
+namefi_print_body
