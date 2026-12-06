@@ -8,29 +8,37 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib.sh
+source "${SCRIPT_DIR}/lib.sh"
+
 RECORD_ID="${1:?Usage: $0 <recordId> <zoneName> <type> <name> <rdata> [ttl]}"
 ZONE="${2:?Missing <zoneName>}"
 TYPE="${3:?Missing <type>}"
 NAME="${4:?Missing <name>}"
 RDATA="${5:?Missing <rdata>}"
 TTL="${6:-300}"
-BASE_URL="https://api.namefi.io/v-next"
 
-: "${NAMEFI_API_KEY:?NAMEFI_API_KEY must be set}"
+namefi_require_key
+namefi_require_int "ttl" "$TTL" 30 86400
 
-# Update is PUT /v-next/dns/record (singular) with the record id in the body —
+# Update is PUT /v-next/dns/record (singular) with the record id in the body -
 # there is no /dns/records/{id} path on the API.
-curl --fail --silent --show-error \
-  --request PUT \
-  --url "${BASE_URL}/dns/record" \
-  --header "Content-Type: application/json" \
-  --header "Accept: application/json" \
-  --header "x-api-key: ${NAMEFI_API_KEY}" \
-  --data "{
-    \"zoneName\": \"${ZONE}\",
-    \"id\": \"${RECORD_ID}\",
-    \"type\": \"${TYPE}\",
-    \"name\": \"${NAME}\",
-    \"rdata\": \"${RDATA}\",
-    \"ttl\": ${TTL}
-  }" | jq .
+BODY=$(jq -n \
+  --arg zone "$ZONE" \
+  --arg id "$RECORD_ID" \
+  --arg type "$TYPE" \
+  --arg name "$NAME" \
+  --arg rdata "$RDATA" \
+  --argjson ttl "$NAMEFI_INT" \
+  '{
+    zoneName: $zone,
+    id: $id,
+    type: $type,
+    name: $name,
+    rdata: $rdata,
+    ttl: $ttl
+  }')
+
+namefi_request PUT "/dns/record" "$BODY"
+namefi_print_body

@@ -77,8 +77,20 @@ bash scripts/dns-delete.sh example.com <recordId1> <recordId2>
 
 - Orders are **asynchronous** — always poll `check-order.sh` after registering.
 - `durationInYears` defaults to `1` (max 10).
-- DNS record `name` uses `@` for the zone apex.
-- All scripts read `NAMEFI_API_KEY` from the environment and send it only to `api.namefi.io`.
+- `ttl` defaults to `300` and must be a whole number between `30` and `86400`.
+- DNS record `name` uses `@` for the zone apex. `rdata` is passed to the API as
+  given, so a quoted value works without extra escaping:
+  `bash scripts/dns-create.sh example.com CAA @ '0 issue "letsencrypt.org"' 300`
+- `check-order.sh --poll` stops at a terminal status or after
+  `NAMEFI_POLL_MAX_SECONDS` (default `600`), whichever comes first.
+- All scripts read `NAMEFI_API_KEY` from the environment and send it only to
+  `api.namefi.io`. The key is passed to `curl` through a config on stdin, so it
+  does not appear in `ps`, in `/proc/<pid>/cmdline`, or in shell history.
+- On failure the scripts exit non-zero and print the response body, so the
+  reason (401, 404, 429 after three retries) is visible instead of a bare
+  `curl: (22)`.
+- Requests time out after 10s to connect and 60s in total, and 429/5xx answers
+  are retried three times.
 
 ## Additional resources
 
